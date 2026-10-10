@@ -12,7 +12,7 @@ DATA_FOLDER.mkdir(parents=True, exist_ok=True)
 
 
 def find_competitors(keywords):
-    """Google Play par keyword se competitor apps search karo."""
+    """Search for competitor apps on Google Play."""
 
     print(f"\nSearching Google Play for: {keywords}")
 
@@ -36,7 +36,7 @@ def find_competitors(keywords):
 
 
 def get_reviews(app_id, app_name, n=200):
-    """Ek app ke maximum n reviews fetch karo."""
+    """ Fetch reviews for a specific app from Google Play."""
 
     print(f"\nReviews are being fetched for: {app_name}")
 
@@ -84,7 +84,7 @@ def get_reviews(app_id, app_name, n=200):
 
 
 def choose_competitors(apps, mode):
-    """Manual ya automatic mode se apps select karo."""
+    """ Select competitor apps either manually or automatically."""
 
     if mode == "automatic":
         selected = apps[:5]

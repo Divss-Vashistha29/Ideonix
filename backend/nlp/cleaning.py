@@ -6,18 +6,18 @@ DATA_FOLDER = PROJECT_ROOT / "data"
 
 
 def clean_reviews(df):
-    # Review text missing ho toh empty string rakho
+    # if review text is NaN, replace it with empty string and strip whitespace
     df["review_text"] = df["review_text"].fillna("").astype(str).str.strip()
 
-    # Exact duplicate reviews remove karo
+    # Remove exact duplicates based on app_id and review_text
     df = df.drop_duplicates(
         subset=["app_id", "review_text"]
     ).copy()
 
-    # Empty reviews remove karo
+    # remove empty reviews
     df = df[df["review_text"] != ""].copy()
 
-    # Bahut chhote reviews, jaise "ok", remove karo
+    # Remove reviews with less than 3 characters like "ok", "no", "bad"
     df = df[df["review_text"].str.len() >= 3].copy()
 
     return df.reset_index(drop=True)
