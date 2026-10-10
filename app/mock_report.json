@@ -1,0 +1,51 @@
+{
+  "is_mock": true,
+  "data_source": "mock",
+  "idea": "Replaced with the submitted app idea",
+  "keywords": ["local discovery", "small business", "offers"],
+  "target_users": ["urban consumers in India", "independent local businesses"],
+  "confidence": 0.72,
+  "opportunity_score": 68,
+  "verdict": "Promising — mock assessment",
+  "score_breakdown": {
+    "market_demand": 70,
+    "competition": 58,
+    "feasibility": 76
+  },
+  "competitors": [
+    {
+      "name": "Example Local Marketplace",
+      "rating": 4.1,
+      "reviews_analyzed": 240,
+      "sentiment": "Mixed — mock summary",
+      "is_mock": true
+    },
+    {
+      "name": "Example Offers App",
+      "rating": 3.9,
+      "reviews_analyzed": 215,
+      "sentiment": "Mostly positive — mock summary",
+      "is_mock": true
+    }
+  ],
+  "sentiment_summary": {
+    "positive_percent": 62,
+    "neutral_percent": 24,
+    "negative_percent": 14,
+    "is_mock": true
+  },
+  "market_gaps": [
+    "Clear, up-to-date information for smaller local businesses",
+    "Mock gap: user reviews mention inconsistent offer details"
+  ],
+  "india_specific_tags": [
+    "UPI payments (mock)",
+    "city-level discovery (mock)",
+    "multilingual support opportunity (mock)"
+  ],
+  "mvp_strategy": {
+    "first_release": "Mock recommendation: launch a city-level directory with verified offers",
+    "success_metric": "Mock target: 25% of weekly active users save or redeem an offer",
+    "is_mock": true
+  }
+}
