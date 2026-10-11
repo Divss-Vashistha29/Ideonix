@@ -1,0 +1,76 @@
+{
+  "ideaName": "Smart Expense Tracker",
+  "category": "Finance & Productivity",
+  "verdict": "BUILD",
+  "score": 82,
+  "confidence": "Medium confidence",
+  "summary": "This app idea may have potential for Indian users who want to manage daily expenses. UPI tracking and a Hinglish interface could be worth exploring.",
+  "strengths": [
+    "Growing interest in personal finance tools",
+    "Potential for UPI expense tracking",
+    "Opportunity for a simple Hinglish interface"
+  ],
+  "competitors": [
+    {
+      "name": "Money Manager",
+      "rating": 4.5,
+      "weakness": "Manual expense entry can take time",
+      "installs": "10M+"
+    },
+    {
+      "name": "Walnut",
+      "rating": 4.2,
+      "weakness": "Some features may depend on integrations",
+      "installs": "5M+"
+    },
+    {
+      "name": "Axio",
+      "rating": 4.1,
+      "weakness": "Users may want more customization",
+      "installs": "10M+"
+    }
+  ],
+  "sentiment": {
+    "positive": 55,
+    "neutral": 25,
+    "negative": 20
+  },
+  "india_tags": [
+    "UPI",
+    "WhatsApp",
+    "Hinglish",
+    "Low-data usage"
+  ],
+  "gaps": [
+    {
+      "feature": "Automatic UPI expense tracking",
+      "mentions": 38,
+      "competitor": "Money Manager",
+      "quotes": [
+        "Manual entry takes too much time",
+        "I want automatic expense tracking"
+      ],
+      "sentiment": "Negative"
+    },
+    {
+      "feature": "Hinglish interface",
+      "mentions": 24,
+      "competitor": "Walnut",
+      "quotes": [
+        "Simple Hindi explanation would help",
+        "The app should be easier to understand"
+      ],
+      "sentiment": "Neutral"
+    }
+  ],
+  "strategy": {
+    "mvp_features": [
+      "Daily expense tracking",
+      "UPI expense categorization",
+      "Hinglish interface"
+    ],
+    "target_users": "Indian students and young professionals",
+    "monetization": "Freemium model",
+    "differentiation": "Simple expense tracking with Hinglish support"
+  }
+}
