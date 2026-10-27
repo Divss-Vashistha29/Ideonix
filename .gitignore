@@ -68,7 +68,8 @@ instance/
 
 # Scrapy stuff:
 .scrapy
-
+# Ideonix run outputs (scraped reviews, sentiment files)
+data/
 # Sphinx documentation
 docs/_build/
 
