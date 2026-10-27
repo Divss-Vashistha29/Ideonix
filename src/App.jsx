@@ -1,663 +1,1143 @@
 import { useState } from "react";
+
 import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
+  LayoutDashboard,
+  Lightbulb,
+  MessageSquareText,
+  FolderKanban,
+  FileBarChart,
+  Menu,
+  X,
+  Search,
+  Bell,
+  ArrowUpRight,
+  ArrowDownRight,
+  Sparkles,
+  TrendingUp,
+  CircleCheck,
+  Clock3,
+  Star,
+  ThumbsUp,
+  ThumbsDown,
+  Minus,
+  ChevronRight,
+  Zap,
+  Target,
+  Activity,
+} from "lucide-react";
+
+import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
-  RadialBarChart,
-  RadialBar,
+  Tooltip,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from "recharts";
 
-import mockReport from "./mock_report.json";
+import {
+  ideaTrend,
+  categoryData,
+  verdictData,
+  reviewData,
+  stats,
+  projects,
+  sentimentData
+} from "./data/mockdata.js";
+
 import "./App.css";
 
-const COLORS = {
-  Positive: "#22c55e",
-  Neutral: "#f59e0b",
-  Negative: "#ef4444",
-};
+const menuItems = [
+  { label: "Dashboard", icon: LayoutDashboard },
+  { label: "Idea Analyzer", icon: Lightbulb },
+  { label: "Review Insights", icon: MessageSquareText },
+  { label: "Project Matches", icon: FolderKanban },
+  { label: "Final Report", icon: FileBarChart },
+];
 
-function VerdictCard({ verdict, score }) {
-  const normalizedVerdict = verdict?.toUpperCase() || "N/A";
-
-  const verdictText = {
-    BUILD: "Worth Building!",
-    PIVOT: "Consider a New Direction",
-    AVOID: "High Risk Opportunity",
-  };
-
+// Intro Animation
+function IntroScreen({ onEnter }) {
   return (
-    <div className={`verdict-card ${normalizedVerdict.toLowerCase()}`}>
-      <div>
-        <span className="eyebrow">OPPORTUNITY VERDICT</span>
+    <div className="intro-screen">
+      <div className="intro-stars" />
 
-        <h2>{verdictText[normalizedVerdict] || normalizedVerdict}</h2>
+      <div className="intro-rays intro-rays-one" />
+      <div className="intro-rays intro-rays-two" />
 
-        <p>
-          {normalizedVerdict === "BUILD"
-            ? "Your idea shows promising potential."
-            : normalizedVerdict === "PIVOT"
-            ? "Consider changing your approach."
-            : "Review the risks before proceeding."}
-        </p>
+      <div className="intro-orbit orbit-one" />
+      <div className="intro-orbit orbit-two" />
+
+      <div className="intro-content">
+        <div className="intro-logo-scene">
+          <div className="logo-glow" />
+          <div className="logo-pulse pulse-one" />
+          <div className="logo-pulse pulse-two" />
+
+          <div className="logo-circle">
+            <img
+              src="/ideonix_logo.jpeg"
+              alt="Ideonix logo"
+              className="intro-logo-image"
+            />
+          </div>
+        </div>
+
+        <div className="intro-brand">
+          <h1>IDEONIX</h1>
+          <p>Where ideas become possibilities.</p>
+        </div>
+
+        <div className="intro-loading">
+          <div className="intro-loading-track">
+            <div className="intro-loading-progress" />
+          </div>
+          <span>PREPARING YOUR WORKSPACE</span>
+        </div>
+
+        <button className="intro-button" onClick={onEnter}>
+          Explore Ideonix <ArrowUpRight size={18} />
+        </button>
       </div>
 
-      <div className="score-circle">
-        <strong>{score ?? "N/A"}</strong>
-        <span>/100</span>
+      <div className="intro-bottom">
+        <span>IDEAS · INSIGHTS · INNOVATION</span>
+        <span>YOUR IDEA JOURNEY STARTS HERE</span>
       </div>
     </div>
   );
 }
 
-function AnalyticsCharts({ report }) {
-  const score = Number(report.score) || 0;
-
-  const sentiment = report.sentiment || {};
-
-  const sentimentData = [
-    {
-      name: "Positive",
-      value: Number(sentiment.positive) || 0,
-      color: COLORS.Positive,
-    },
-    {
-      name: "Neutral",
-      value: Number(sentiment.neutral) || 0,
-      color: COLORS.Neutral,
-    },
-    {
-      name: "Negative",
-      value: Number(sentiment.negative) || 0,
-      color: COLORS.Negative,
-    },
-  ];
-
-  const competitors = Array.isArray(report.competitors)
-    ? report.competitors
-    : [];
-
-  const opportunityData = [
-    {
-      name: "Score",
-      value: score,
-      fill: "#6557e8",
-    },
-  ];
+// Statistics Card
+function StatCard({ item }) {
+  const Icon = item.icon;
 
   return (
-    <section className="charts-grid">
-      <div className="content-card chart-card">
-        <h2>Review Sentiment</h2>
+    <div className="stat-card">
+      <div className={`stat-icon ${item.color}`}>
+        <Icon size={21} />
+      </div>
 
-        <p className="muted">
-          Positive, neutral and negative reviews
-        </p>
+      <div className="stat-top">
+        <span>{item.title}</span>
+        <span className="stat-menu">•••</span>
+      </div>
 
-        <ResponsiveContainer width="100%" height={250}>
-          <PieChart>
-            <Pie
-              data={sentimentData}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              outerRadius={78}
-              label={({ name, value }) => `${name} ${value}%`}
-            >
-              {sentimentData.map((item) => (
-                <Cell key={item.name} fill={item.color} />
-              ))}
-            </Pie>
+      <div className="stat-value">{item.value}</div>
 
-            <Tooltip formatter={(value) => `${value}%`} />
-          </PieChart>
-        </ResponsiveContainer>
+      <div className={`stat-change ${item.up ? "positive" : "negative"}`}>
+        {item.up ? (
+          <ArrowUpRight size={15} />
+        ) : (
+          <ArrowDownRight size={15} />
+        )}
 
-        <div className="legend-row">
-          {sentimentData.map((item) => (
-            <span key={item.name}>
-              <i style={{ background: item.color }} />
-              {item.name}
+        {item.change}
+        <span> vs last month</span>
+      </div>
+    </div>
+  );
+}
+
+// Activity Item
+function ActivityItem({ icon: Icon, color, title, text, time }) {
+  return (
+    <div className="activity-item">
+      <div className={`activity-icon ${color}`}>
+        <Icon size={17} />
+      </div>
+
+      <div className="activity-copy">
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </div>
+
+      <time>{time}</time>
+    </div>
+  );
+}
+
+// Dashboard
+function Dashboard({ setActive }) {
+  return (
+    <>
+      <section className="welcome-banner">
+        <div className="welcome-copy">
+          <div className="eyebrow">
+            <Sparkles size={15} /> YOUR INNOVATION WORKSPACE
+          </div>
+
+          <h2>
+            Turn your ideas into
+            <br />
+            <span>something extraordinary.</span>
+          </h2>
+
+          <p>
+            Analyze ideas, discover insights, and find your next big
+            opportunity — all in one place.
+          </p>
+
+          <button
+            className="primary-button"
+            onClick={() => setActive("Idea Analyzer")}
+          >
+            Analyze an Idea <ArrowUpRight size={17} />
+          </button>
+        </div>
+
+        <div className="welcome-visual">
+          <div className="visual-orbit visual-orbit-a" />
+          <div className="visual-orbit visual-orbit-b" />
+
+          <div className="visual-core">
+            <img src="/ideonix_logo.jpeg" alt="Ideonix" />
+          </div>
+
+          <div className="floating-chip chip-top">
+            <Zap size={15} /> AI Insights
+          </div>
+
+          <div className="floating-chip chip-bottom">
+            <CircleCheck size={15} /> Idea Potential
+          </div>
+        </div>
+      </section>
+
+      <section className="stats-grid">
+        {stats.map((item) => (
+          <StatCard key={item.title} item={item} />
+        ))}
+      </section>
+
+      <section className="chart-grid">
+        <div className="panel trend-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Idea Analysis Overview</h3>
+              <p>Track your idea analysis activity</p>
+            </div>
+
+            <select defaultValue="6 months" aria-label="Chart time period">
+              <option>6 months</option>
+              <option>12 months</option>
+            </select>
+          </div>
+
+          <div className="chart-legend">
+            <span>
+              <i className="legend-dot purple-dot" /> Ideas analyzed
             </span>
-          ))}
+            <span>
+              <i className="legend-dot blue-dot" /> Build potential
+            </span>
+          </div>
+
+          <div className="chart-area">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={ideaTrend}
+                margin={{ top: 10, right: 5, left: -20, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient
+                    id="ideasGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor="#8b5cf6"
+                      stopOpacity={0.25}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="#8b5cf6"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+
+                  <linearGradient
+                    id="approvedGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor="#38bdf8"
+                      stopOpacity={0.2}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="#38bdf8"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#283047"
+                  vertical={false}
+                />
+
+                <XAxis
+                  dataKey="month"
+                  stroke="#8790a7"
+                  tickLine={false}
+                  axisLine={false}
+                />
+
+                <YAxis
+                  stroke="#8790a7"
+                  tickLine={false}
+                  axisLine={false}
+                />
+
+                <Tooltip
+                  contentStyle={{
+                    background: "#171d30",
+                    border: "1px solid #343b55",
+                    borderRadius: 12,
+                    color: "#fff",
+                  }}
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="ideas"
+                  name="Ideas analyzed"
+                  stroke="#a78bfa"
+                  strokeWidth={3}
+                  fill="url(#ideasGradient)"
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="approved"
+                  name="Build potential"
+                  stroke="#38bdf8"
+                  strokeWidth={3}
+                  fill="url(#approvedGradient)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
-      </div>
 
-      <div className="content-card chart-card">
-        <h2>Competitor Comparison</h2>
+        <div className="panel verdict-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Idea Verdicts</h3>
+              <p>Distribution of analyzed ideas</p>
+            </div>
+          </div>
 
-        <p className="muted">App ratings out of 5</p>
+          <div className="donut-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={verdictData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius="62%"
+                  outerRadius="84%"
+                  paddingAngle={5}
+                  stroke="none"
+                >
+                  {verdictData.map((item) => (
+                    <Cell key={item.name} fill={item.color} />
+                  ))}
+                </Pie>
 
-        <ResponsiveContainer width="100%" height={250}>
-          <BarChart
-            data={competitors.map((item) => ({
-              name: item.name,
-              rating: Number(item.rating) || 0,
-            }))}
-            margin={{ top: 10, right: 8, bottom: 25, left: 0 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-            />
+                <Tooltip
+                  contentStyle={{
+                    background: "#171d30",
+                    border: "1px solid #343b55",
+                    borderRadius: 10,
+                    color: "#fff",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
 
-            <XAxis
-              dataKey="name"
-              angle={-15}
-              textAnchor="end"
-              interval={0}
-              fontSize={10}
-            />
+            <div className="donut-center">
+              <strong>186</strong>
+              <span>Analyzed</span>
+            </div>
+          </div>
 
-            <YAxis domain={[0, 5]} fontSize={11} />
+          <div className="verdict-list">
+            {verdictData.map((item) => (
+              <div className="verdict-row" key={item.name}>
+                <span>
+                  <i style={{ background: item.color }} />
+                  {item.name}
+                </span>
 
-            <Tooltip />
-
-            <Bar
-              dataKey="rating"
-              name="Rating"
-              fill="#6557e8"
-              radius={[6, 6, 0, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="content-card chart-card score-chart-card">
-        <h2>Opportunity Score</h2>
-
-        <p className="muted">Preliminary score out of 100</p>
-
-        <ResponsiveContainer width="100%" height={235}>
-          <RadialBarChart
-            data={opportunityData}
-            innerRadius="65%"
-            outerRadius="100%"
-            startAngle={180}
-            endAngle={0}
-            cx="50%"
-            cy="78%"
-          >
-            <RadialBar
-              dataKey="value"
-              cornerRadius={12}
-              background={{ fill: "#eeeef5" }}
-            />
-
-            <Tooltip />
-          </RadialBarChart>
-        </ResponsiveContainer>
-
-        <div className="chart-score">
-          {score} <span>/100</span>
+                <strong>{item.value}%</strong>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section className="bottom-grid">
+        <div className="panel category-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Category Performance</h3>
+              <p>Average idea scores by category</p>
+            </div>
+          </div>
+
+          <div className="bar-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={categoryData}
+                layout="vertical"
+                margin={{ top: 5, right: 12, left: 4, bottom: 5 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#283047"
+                  horizontal={false}
+                />
+
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  stroke="#8790a7"
+                  tickLine={false}
+                  axisLine={false}
+                />
+
+                <YAxis
+                  dataKey="name"
+                  type="category"
+                  width={85}
+                  stroke="#aab1c5"
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={11}
+                />
+
+                <Tooltip
+                  contentStyle={{
+                    background: "#171d30",
+                    border: "1px solid #343b55",
+                    borderRadius: 10,
+                    color: "#fff",
+                  }}
+                />
+
+                <Bar
+                  dataKey="score"
+                  name="Score"
+                  fill="#8b5cf6"
+                  radius={[0, 6, 6, 0]}
+                  barSize={18}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="panel activity-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Recent Activity</h3>
+              <p>Your latest workspace updates</p>
+            </div>
+          </div>
+
+          <div className="activity-list">
+            <ActivityItem
+              icon={Lightbulb}
+              color="purple"
+              title="Idea analyzed"
+              text="Smart Expense Tracker"
+              time="2 min ago"
+            />
+
+            <ActivityItem
+              icon={MessageSquareText}
+              color="blue"
+              title="Review insights generated"
+              text="Fitness Companion"
+              time="1 hour ago"
+            />
+
+            <ActivityItem
+              icon={FolderKanban}
+              color="green"
+              title="Project match found"
+              text="AI Study Assistant"
+              time="3 hours ago"
+            />
+
+            <ActivityItem
+              icon={FileBarChart}
+              color="orange"
+              title="Final report created"
+              text="Food Delivery App"
+              time="Yesterday"
+            />
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 
-function CompetitorTable({ competitors }) {
-  if (!competitors.length) {
-    return <p className="muted">No competitor data available.</p>;
-  }
+// Review Insights
+function ReviewInsights() {
+  const positive = reviewData.filter(
+    (review) => review.sentiment === "Positive"
+  ).length;
+
+  const negative = reviewData.filter(
+    (review) => review.sentiment === "Negative"
+  ).length;
+
+  const neutral = reviewData.filter(
+    (review) => review.sentiment === "Neutral"
+  ).length;
 
   return (
-    <div className="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Competitor</th>
-            <th>Rating</th>
-            <th>Installs</th>
-            <th>Potential Market Gap</th>
-          </tr>
-        </thead>
+    <>
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">
+            <Sparkles size={14} /> CUSTOMER FEEDBACK
+          </div>
 
-        <tbody>
-          {competitors.map((competitor, index) => (
-            <tr key={`${competitor.name}-${index}`}>
-              <td className="competitor-name">
-                {competitor.name || "N/A"}
-              </td>
+          <h2>Review Insights</h2>
 
-              <td>
-                {competitor.rating ?? "N/A"}
-              </td>
+          <p>
+            Understand user sentiment and discover product improvements.
+          </p>
+        </div>
+      </div>
 
-              <td>
-                {competitor.installs || "N/A"}
-              </td>
+      <div className="review-stats-grid">
+        <ReviewStat
+          icon={ThumbsUp}
+          title="Positive Reviews"
+          value="62%"
+          subtitle={`${positive} sample reviews`}
+          color="green"
+        />
 
-              <td>
-                {competitor.weakness || "N/A"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <ReviewStat
+          icon={Minus}
+          title="Neutral Reviews"
+          value="23%"
+          subtitle={`${neutral} sample reviews`}
+          color="blue"
+        />
+
+        <ReviewStat
+          icon={ThumbsDown}
+          title="Negative Reviews"
+          value="15%"
+          subtitle={`${negative} sample reviews`}
+          color="orange"
+        />
+      </div>
+
+      <div className="review-layout">
+        <div className="panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Recent User Reviews</h3>
+              <p>Example review data for demonstration</p>
+            </div>
+
+            <span className="demo-badge">DEMO DATA</span>
+          </div>
+
+          <div className="review-list">
+            {reviewData.map((review, index) => (
+              <div
+                className="review-card"
+                key={`${review.name}-${index}`}
+              >
+                <div className="review-card-top">
+                  <div>
+                    <h4>{review.name}</h4>
+                    <span>{review.source}</span>
+                  </div>
+
+                  <div className="rating">
+                    <Star size={15} fill="currentColor" />
+                    {review.rating}
+                  </div>
+                </div>
+
+                <p>“{review.text}”</p>
+
+                <span
+                  className={`sentiment ${review.sentiment.toLowerCase()}`}
+                >
+                  {review.sentiment === "Positive" && (
+                    <ThumbsUp size={13} />
+                  )}
+
+                  {review.sentiment === "Negative" && (
+                    <ThumbsDown size={13} />
+                  )}
+
+                  {review.sentiment === "Neutral" && (
+                    <Minus size={13} />
+                  )}
+
+                  {review.sentiment}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel sentiment-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Sentiment Breakdown</h3>
+              <p>Sample feedback distribution</p>
+            </div>
+          </div>
+
+          <div className="sentiment-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={sentimentData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius="55%"
+                  outerRadius="80%"
+                  paddingAngle={4}
+                  stroke="none"
+                >
+                  <Cell fill="#34d399" />
+                  <Cell fill="#38bdf8" />
+                  <Cell fill="#fb923c" />
+                </Pie>
+
+                <Tooltip
+                  contentStyle={{
+                    background: "#171d30",
+                    border: "1px solid #343b55",
+                    borderRadius: 10,
+                    color: "#fff",
+                  }}
+                />
+
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="insight-note">
+            <Sparkles size={18} />
+
+            <div>
+              <strong>Key Insight</strong>
+              <p>
+                Positive feedback is the largest segment in this sample
+                dataset.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ReviewStat({ icon: Icon, title, value, subtitle, color }) {
+  return (
+    <div className="stat-card review-stat">
+      <div className={`stat-icon ${color}`}>
+        <Icon size={21} />
+      </div>
+
+      <span className="review-stat-title">{title}</span>
+
+      <div className="stat-value">{value}</div>
+
+      <span className="review-stat-subtitle">{subtitle}</span>
     </div>
   );
 }
 
-function App() {
+// Idea Analyzer
+function IdeaAnalyzer() {
   const [idea, setIdea] = useState("");
-  const [report, setReport] = useState(mockReport);
+  const [category, setCategory] = useState("Technology");
+  const [description, setDescription] = useState("");
+  const [features, setFeatures] = useState("");
+  const [analyzed, setAnalyzed] = useState(false);
 
   function analyzeIdea(event) {
     event.preventDefault();
 
-    if (!idea.trim()) {
-      return;
+    if (idea.trim()) {
+      setAnalyzed(true);
     }
-
-    setReport({
-      ...mockReport,
-      ideaName: idea.trim(),
-    });
   }
 
-  const competitors = Array.isArray(report.competitors)
-    ? report.competitors
-    : [];
-
-  const strengths = Array.isArray(report.strengths)
-    ? report.strengths
-    : [];
-
-  const gaps = Array.isArray(report.gaps)
-    ? report.gaps
-    : [];
-
-  const strategy = report.strategy || {};
-
-  const indiaTags = Array.isArray(report.india_tags)
-    ? report.india_tags
-    : [];
-
   return (
-    <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <img
-            src="/ideonix_logo.jpeg"
-            alt="Ideonix"
-            className="brand-logo"
-          />
+    <>
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">
+            <Sparkles size={14} /> IDEA VALIDATION
+          </div>
+
+          <h2>Idea Analyzer</h2>
+
+          <p>
+            Enter your idea and explore a sample evaluation report.
+          </p>
         </div>
+      </div>
 
-        <p className="menu-label">WORKSPACE</p>
+      <div className="panel analyzer-panel">
+        <form onSubmit={analyzeIdea}>
+          <label htmlFor="idea-title">App Idea Name</label>
 
-        <button className="nav-item active">
-          ▦ &nbsp; Dashboard
-        </button>
+          <input
+            id="idea-title"
+            value={idea}
+            onChange={(event) => {
+              setIdea(event.target.value);
+              setAnalyzed(false);
+            }}
+            placeholder="e.g. AI-powered study planner"
+            required
+          />
 
-        <button
-          className="nav-item"
-          onClick={() =>
-            document.getElementById("competitors")?.scrollIntoView({
-              behavior: "smooth",
-            })
-          }
-        >
-          ◉ &nbsp; Competitor Analysis
-        </button>
+          <label htmlFor="idea-category">Category</label>
 
-        <button
-          className="nav-item"
-          onClick={() =>
-            document.getElementById("strengths")?.scrollIntoView({
-              behavior: "smooth",
-            })
-          }
-        >
-          ◈ &nbsp; Market Gaps
-        </button>
+          <select
+            id="idea-category"
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setAnalyzed(false);
+            }}
+          >
+            <option>Technology</option>
+            <option>Education</option>
+            <option>Finance</option>
+            <option>Healthcare</option>
+            <option>Lifestyle</option>
+          </select>
 
-        <div className="sidebar-bottom">
-          <div className="profile-avatar">I</div>
+          <label htmlFor="idea-description">Idea Description</label>
+
+          <textarea
+            id="idea-description"
+            value={description}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              setAnalyzed(false);
+            }}
+            placeholder="Describe what your app will do..."
+            rows={4}
+          />
+
+          <label htmlFor="idea-features">Key Features</label>
+
+          <textarea
+            id="idea-features"
+            value={features}
+            onChange={(event) => {
+              setFeatures(event.target.value);
+              setAnalyzed(false);
+            }}
+            placeholder="Enter the main features of your app..."
+            rows={3}
+          />
+
+          <button type="submit" className="primary-button">
+            <Sparkles size={17} /> Analyze Idea
+          </button>
+        </form>
+
+        {analyzed && (
+          <div className="analysis-result">
+            <div className="result-score">
+              <span>DEMO SCORE</span>
+
+              <strong>
+                82<span>/100</span>
+              </strong>
+
+              <div className="result-verdict">BUILD POTENTIAL</div>
+            </div>
+
+            <div className="result-details">
+              <h3>{idea}</h3>
+
+              <p>Category: {category}</p>
+
+              {description && (
+                <p>
+                  <strong>Description:</strong> {description}
+                </p>
+              )}
+
+              {features && (
+                <p>
+                  <strong>Key Features:</strong> {features}
+                </p>
+              )}
+
+              <p>
+                This is a sample frontend evaluation. A real validation
+                score requires your team's analysis engine or backend API.
+              </p>
+
+              <div className="result-tags">
+                <span>Market Opportunity</span>
+                <span>Demo Evaluation</span>
+                <span>Further Research</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Project Matches
+function ProjectMatches() {
+  return (
+    <>
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">
+            <Sparkles size={14} /> OPPORTUNITY DISCOVERY
+          </div>
+
+          <h2>Project Matches</h2>
+
+          <p>
+            Explore example projects and their potential scores.
+          </p>
+        </div>
+      </div>
+
+      <div className="project-grid">
+        {projects.map((project) => (
+          <div className="panel project-card" key={project.name}>
+            <div className="project-card-icon">
+              <FolderKanban size={22} />
+            </div>
+
+            <span className="project-category">{project.category}</span>
+
+            <h3>{project.name}</h3>
+
+            <div className="project-score-row">
+              <strong>{project.score}</strong>
+              <span>/100</span>
+            </div>
+
+            <div className="score-track">
+              <div style={{ width: `${project.score}%` }} />
+            </div>
+
+            <span className="project-status">{project.status}</span>
+
+            <div className="project-card-footer">
+              <span>Demo project</span>
+              <ChevronRight size={17} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Final Report
+function FinalReport() {
+  return (
+    <>
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">
+            <Sparkles size={14} /> ANALYSIS SUMMARY
+          </div>
+
+          <h2>Final Report</h2>
+
+          <p>
+            A consolidated snapshot of the current demo analysis.
+          </p>
+        </div>
+      </div>
+
+      <div className="panel report-panel">
+        <div className="report-header">
+          <div className="report-logo">
+            <img src="/ideonix_logo.jpeg" alt="Ideonix logo" />
+          </div>
 
           <div>
-            <strong>Project Workspace</strong>
-            <p>Idea validation</p>
+            <h3>Ideonix — Idea Analysis Report</h3>
+            <p>Generated from sample frontend data</p>
+          </div>
+
+          <span className="demo-badge">DEMO</span>
+        </div>
+
+        <div className="report-summary-grid">
+          <div>
+            <span>Total ideas</span>
+            <strong>248</strong>
+          </div>
+
+          <div>
+            <span>Analyzed</span>
+            <strong>186</strong>
+          </div>
+
+          <div>
+            <span>Average score</span>
+            <strong>78.6</strong>
+          </div>
+
+          <div>
+            <span>Build verdict</span>
+            <strong>48%</strong>
+          </div>
+        </div>
+
+        <div className="report-section">
+          <h3>Executive Summary</h3>
+
+          <p>
+            The sample dashboard presents idea performance, category
+            scores, verdict distribution and customer-review sentiment.
+            Technology ideas have the highest category score in the demo
+            dataset.
+          </p>
+        </div>
+
+        <div className="report-section">
+          <h3>Recommended Next Steps</h3>
+
+          <ul>
+            <li>Validate the strongest ideas with real user research.</li>
+            <li>
+              Review negative feedback to identify product improvements.
+            </li>
+            <li>
+              Connect the dashboard to the team's actual analysis results.
+            </li>
+          </ul>
+        </div>
+
+        <button className="primary-button" onClick={() => window.print()}>
+          <FileBarChart size={17} /> Print / Save Report
+        </button>
+      </div>
+    </>
+  );
+}
+
+// Main App
+function App() {
+  const [showIntro, setShowIntro] = useState(true);
+  const [active, setActive] = useState("Dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  function selectPage(label) {
+    setActive(label);
+    setMobileMenuOpen(false);
+  }
+
+  if (showIntro) {
+    return <IntroScreen onEnter={() => setShowIntro(false)} />;
+  }
+
+  return (
+    <div className="app-shell">
+      {mobileMenuOpen && (
+        <button
+          className="mobile-overlay"
+          aria-label="Close navigation"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`sidebar ${
+          mobileMenuOpen ? "sidebar-open" : ""
+        }`}
+      >
+        <div className="sidebar-brand">
+          <img src="/ideonix_logo.jpeg" alt="Ideonix logo" />
+
+          <div>
+            <strong>IDEONIX</strong>
+            <span>Innovation workspace</span>
+          </div>
+
+          <button
+            className="mobile-close"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="nav-label">WORKSPACE</div>
+
+        <nav className="sidebar-nav">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <button
+                key={item.label}
+                className={`nav-item ${
+                  active === item.label ? "active" : ""
+                }`}
+                onClick={() => selectPage(item.label)}
+              >
+                <Icon size={19} />
+
+                <span>{item.label}</span>
+
+                {active === item.label && (
+                  <span className="nav-active-dot" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-help">
+            <div className="help-icon">
+              <Sparkles size={19} />
+            </div>
+
+            <strong>Have a new idea?</strong>
+
+            <p>Start exploring its potential today.</p>
+
+            <button onClick={() => selectPage("Idea Analyzer")}>
+              Analyze idea <ArrowUpRight size={15} />
+            </button>
+          </div>
+
+          <div className="sidebar-profile">
+            <div className="profile-avatar">I</div>
+
+            <div className="profile-info">
+              <strong>Ideonix User</strong>
+              <span>Demo workspace</span>
+            </div>
+
+            <span className="profile-dots">•••</span>
           </div>
         </div>
       </aside>
 
-      <main className="main-content">
+      <main className="main-area">
         <header className="topbar">
-          <div>
-            <p className="breadcrumb">Workspace / Dashboard</p>
-            <h1>Idea Validation Dashboard</h1>
+          <div className="topbar-left">
+            <button
+              className="mobile-menu-button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
+
+            <div className="breadcrumb">
+              <span>Workspace</span>
+              <ChevronRight size={15} />
+              <strong>{active}</strong>
+            </div>
           </div>
 
-          <span className="demo-badge">● DEMO REPORT</span>
-        </header>
+          <div className="topbar-actions">
+            <label className="search-box">
+              <Search size={17} />
 
-        <section className="welcome">
-          <div>
-            <p className="eyebrow">AI-POWERED MARKET RESEARCH</p>
+              <input
+                placeholder="Search..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                aria-label="Search"
+              />
 
-            <h2>Turn your idea into an opportunity.</h2>
-
-            <p>
-              Validate your app idea, explore competitors and discover
-              potential market gaps.
-            </p>
-          </div>
-        </section>
-
-        <section className="input-section">
-          <form onSubmit={analyzeIdea}>
-            <label htmlFor="idea">
-              What app do you want to build?
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Clear search"
+                  type="button"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </label>
 
-            <div className="input-row">
-              <input
-                id="idea"
-                type="text"
-                value={idea}
-                onChange={(event) => setIdea(event.target.value)}
-                placeholder="e.g. An app to track daily expenses..."
-              />
-
-              <button type="submit">
-                Analyze Idea ↗
-              </button>
-            </div>
-
-            <p className="helper-text">
-              ✨ Enter an idea in English or Hinglish.
-              This version uses JSON demo data.
-            </p>
-          </form>
-        </section>
-
-        <section className="section-heading">
-          <div>
-            <p className="eyebrow">YOUR ANALYSIS</p>
-
-            <h2>{report.ideaName || "N/A"}</h2>
-
-            <p className="muted">
-              {report.category || "N/A"}
-            </p>
-          </div>
-
-          <span className="sample-badge">
-            Sample JSON data
-          </span>
-        </section>
-
-        <section className="overview-grid">
-          <VerdictCard
-            verdict={report.verdict || "N/A"}
-            score={report.score}
-          />
-
-          <div className="info-card">
-            <span className="eyebrow">MARKET POTENTIAL</span>
-
-            <h2>
-              {report.score ?? "N/A"}
-              <span className="small-unit">/100</span>
-            </h2>
-
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{
-                  width: `${Math.min(
-                    100,
-                    Math.max(0, Number(report.score) || 0)
-                  )}%`,
-                }}
-              />
-            </div>
-
-            <p className="muted">
-              Preliminary opportunity score
-            </p>
-          </div>
-
-          <div className="info-card">
-            <span className="eyebrow">COMPETITORS FOUND</span>
-
-            <h2>{competitors.length}</h2>
-
-            <p className="muted">
-              Competitor records in JSON
-            </p>
-
-            <span
-              className="text-link"
-              onClick={() =>
-                document.getElementById("competitors")?.scrollIntoView({
-                  behavior: "smooth",
-                })
-              }
+            <button
+              className="notification-button"
+              aria-label="Notifications"
             >
-              Explore competitors ↓
-            </span>
+              <Bell size={19} />
+              <span />
+            </button>
+
+            <div className="topbar-avatar">I</div>
           </div>
-        </section>
+        </header>
 
-        <AnalyticsCharts report={report} />
-
-        <section className="content-card summary-card">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">AI SUMMARY</p>
-              <h2>Opportunity Overview</h2>
-            </div>
-
-            <span className="sparkle">✦</span>
-          </div>
-
-          <p className="summary-text">
-            {report.summary || "No summary available."}
-          </p>
-
-          <div className="notice">
-            <strong>Important:</strong> This dashboard currently
-            displays demo data from a local JSON file. Real analysis
-            will be provided after backend integration.
-          </div>
-        </section>
-
-        <section className="content-card" id="strengths">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">POTENTIAL OPPORTUNITIES</p>
-              <h2>What could make this idea stand out?</h2>
-            </div>
-          </div>
-
-          <div className="strength-list">
-            {strengths.length > 0 ? (
-              strengths.map((strength, index) => (
-                <div className="strength-item" key={`${strength}-${index}`}>
-                  <span className="strength-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-
-                  <p>{strength}</p>
-
-                  <span className="strength-check">✓</span>
-                </div>
-              ))
-            ) : (
-              <p className="muted">No opportunities available.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="content-card">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">INDIA-SPECIFIC INSIGHTS</p>
-              <h2>India Market Tags</h2>
-            </div>
-
-            <span className="count-badge">
-              {indiaTags.length} tags
-            </span>
-          </div>
-
-          <div className="tag-list">
-            {indiaTags.length > 0 ? (
-              indiaTags.map((tag) => (
-                <span className="market-tag" key={tag}>
-                  {tag}
-                </span>
-              ))
-            ) : (
-              <p className="muted">No India-specific tags available.</p>
-            )}
-          </div>
-
-          <p className="muted">
-            Confidence: {report.confidence || "N/A"}
-          </p>
-        </section>
-
-        <section className="content-card" id="market-gaps">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">EVIDENCE & OPPORTUNITIES</p>
-              <h2>Potential Market Gaps</h2>
-            </div>
-
-            <span className="count-badge">
-              {gaps.length} gaps
-            </span>
-          </div>
-
-          {gaps.length > 0 ? (
-            <div className="evidence-grid">
-              {gaps.map((gap, index) => (
-                <article
-                  className="evidence-card"
-                  key={`${gap.feature}-${index}`}
-                >
-                  <h3>{gap.feature || "Unnamed feature"}</h3>
-
-                  <p className="muted">
-                    Competitor: {gap.competitor || "N/A"}
-                  </p>
-
-                  <p>
-                    Review mentions: {gap.mentions ?? "N/A"}
-                  </p>
-
-                  <span
-                    className={`sentiment-badge ${
-                      (gap.sentiment || "neutral").toLowerCase()
-                    }`}
-                  >
-                    {gap.sentiment || "N/A"}
-                  </span>
-
-                  <div className="quote-list">
-                    {Array.isArray(gap.quotes) && gap.quotes.length > 0 ? (
-                      gap.quotes.map((quote, quoteIndex) => (
-                        <blockquote key={`${quote}-${quoteIndex}`}>
-                          “{quote}”
-                        </blockquote>
-                      ))
-                    ) : (
-                      <p className="muted">No quotes available.</p>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="muted">No market-gap evidence available.</p>
+        <div className="page-content">
+          {active === "Dashboard" && (
+            <Dashboard setActive={setActive} />
           )}
-        </section>
 
-        <section className="content-card">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">RECOMMENDED NEXT STEPS</p>
-              <h2>Product Strategy</h2>
-            </div>
-          </div>
+          {active === "Idea Analyzer" && <IdeaAnalyzer />}
 
-          <h3>MVP Features</h3>
+          {active === "Review Insights" && <ReviewInsights />}
 
-          <div className="strength-list">
-            {Array.isArray(strategy.mvp_features) &&
-            strategy.mvp_features.length > 0 ? (
-              strategy.mvp_features.map((feature, index) => (
-                <div className="strength-item" key={`${feature}-${index}`}>
-                  <span className="strength-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+          {active === "Project Matches" && <ProjectMatches />}
 
-                  <p>{feature}</p>
+          {active === "Final Report" && <FinalReport />}
 
-                  <span className="strength-check">✓</span>
-                </div>
-              ))
-            ) : (
-              <p className="muted">No MVP features available.</p>
-            )}
-          </div>
+          <footer className="app-footer">
+            <span>© 2026 Ideonix</span>
 
-          <div className="strategy-grid">
-            <div className="info-card">
-              <span className="eyebrow">TARGET USERS</span>
-              <p>{strategy.target_users || "N/A"}</p>
-            </div>
-
-            <div className="info-card">
-              <span className="eyebrow">MONETIZATION</span>
-              <p>{strategy.monetization || "N/A"}</p>
-            </div>
-
-            <div className="info-card">
-              <span className="eyebrow">DIFFERENTIATION</span>
-              <p>{strategy.differentiation || "N/A"}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="content-card" id="competitors">
-          <div className="card-heading">
-            <div>
-              <p className="eyebrow">COMPETITIVE LANDSCAPE</p>
-              <h2>Competitor Analysis</h2>
-
-              <p className="muted">
-                Competitor details loaded from the JSON file.
-              </p>
-            </div>
-
-            <span className="count-badge">
-              {competitors.length} competitors
+            <span>
+              <span className="footer-status" /> All systems ready
             </span>
-          </div>
 
-          <CompetitorTable competitors={competitors} />
-
-          <p className="table-note">
-            *These are illustrative demo records, not verified live market research.
-          </p>
-        </section>
-
-        <footer>
-          <span>ideonix © 2026</span>
-          <span>AI-powered app idea validation</span>
-        </footer>
+            <span>Made for ideas that matter.</span>
+          </footer>
+        </div>
       </main>
     </div>
   );
