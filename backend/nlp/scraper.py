@@ -1,186 +1,167 @@
+"""Google Play collection: competitor search, app details and raw reviews.
+
+Plain functions with no interactive input. Parallelism and the time budget are handled by
+the pipeline (backend/nlp/budget.py), not here.
+Requires: pip install google-play-scraper
+"""
+import json
 import time
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-import pandas as pd
-from google_play_scraper import search, reviews, Sort
+from google_play_scraper import Sort
+from google_play_scraper import app as play_app
+from google_play_scraper import reviews as play_reviews
+from google_play_scraper import search as play_search
 
-
-# Repository ke root folder ka path
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_FOLDER = PROJECT_ROOT / "data"
-DATA_FOLDER.mkdir(parents=True, exist_ok=True)
-
-
-def find_competitors(keywords):
-    """Search for competitor apps on Google Play."""
-
-    print(f"\nSearching Google Play for: {keywords}")
-
-    results = search(
-        keywords,
-        lang="en",
-        country="in",
-        n_hits=10
-    )
-
-    if not results:
-        print(" No matches found !")
-        return []
-
-    for number, app in enumerate(results, start=1):
-        print(f"\n{number}. {app.get('title', 'Unknown app')}")
-        print(f"   Developer: {app.get('developer', 'Unknown')}")
-        print(f"   App ID: {app.get('appId', '')}")
-
-    return results
+from backend.nlp import config
+from backend.nlp.budget import RunBudget, run_in_batches
+from backend.nlp.text_utils import clean_text, safe_filename
 
 
-def get_reviews(app_id, app_name, n=200):
-    """ Fetch reviews for a specific app from Google Play."""
-
-    print(f"\nReviews are being fetched for: {app_name}")
-
-    all_reviews = []
-    continuation_token = None
-
-    while len(all_reviews) < n:
-        batch_size = max(200, n - len(all_reviews))
-
-        batch, continuation_token = reviews(
-            app_id,
-            lang="en",
-            country="in",
-            sort=Sort.NEWEST,
-            count=batch_size,
-            continuation_token=continuation_token
-        )
-
-        if not batch:
-            break
-
-        all_reviews.extend(batch)
-
-        print(f"Progress: {len(all_reviews)}/{n}")
-
-        if continuation_token is None:
-            break
-
-        time.sleep(2)
-
-    rows = []
-
-    for review in all_reviews:
-        rows.append({
-            "app_name": app_name,
-            "app_id": app_id,
-            "review_id": review.get("reviewId"),
-            "review_text": review.get("content", ""),
-            "rating": review.get("score"),
-            "review_date": review.get("at"),
-            "thumbs_up": review.get("thumbsUpCount", 0)
-        })
-
-    return rows
-
-
-def choose_competitors(apps, mode):
-    """ Select competitor apps either manually or automatically."""
-
-    if mode == "automatic":
-        selected = apps[:5]
-        print(f"\nAutomatic mode: {len(selected)} apps selected.")
-        return selected
-
-    while True:
-        choice = input(
-            "\n Choose apps by number, e.g., 1,3,5: "
-        )
-
+def _retry(func, *args, tries: int = 2, **kwargs):
+    """Retry a transient failure once, after a 1-second pause."""
+    last_error: Exception = RuntimeError("no attempts made")
+    for attempt in range(1, tries + 1):
         try:
-            numbers = list(dict.fromkeys(
-                int(value.strip())
-                for value in choice.split(",")
-                if value.strip()
-            ))
-
-            if not numbers:
-                print("Choose less apps.")
-                continue
-
-            if any(number < 1 or number > len(apps)
-                   for number in numbers):
-                print("Choose valid app numbers from the list.")
-                continue
-
-            return [apps[number - 1] for number in numbers]
-
-        except ValueError:
-            print("Write app numbers using comma-separated, like 1,2,4.")
-
-
-def main():
-    keyword = input(
-        "Enter keyword for app idea: "
-    ).strip()
-
-    if not keyword:
-        print("Keyword cannot be empty.")
-        return
-
-    apps = find_competitors(keyword)
-
-    if not apps:
-        print(" No matches found !")
-        return
-
-    print("\nCompetitor selection mode:")
-    print("1. Manual - Choose apps by number")
-    print("2. Automatic - Top 5 apps select karo")
-
-    mode_choice = input("Choose mode (1/2): ").strip()
-
-    if mode_choice == "1":
-        mode = "manual"
-    elif mode_choice == "2":
-        mode = "automatic"
-    else:
-        print("Invalid choice , Enter 1 or 2 .")
-        return
-
-    selected_apps = choose_competitors(apps, mode)
-    collected_rows = []
-
-    for app in selected_apps:
-        app_id = app.get("appId")
-        app_name = app.get("title", app_id)
-
-        try:
-            rows = get_reviews(
-                app_id=app_id,
-                app_name=app_name,
-                n=200
-            )
-            collected_rows.extend(rows)
-
+            return func(*args, **kwargs)
         except Exception as error:
-            print(f"Error fetching {app_name}: {error}")
-
-        time.sleep(2)
-
-    if not collected_rows:
-        print("\nNo reviews collected.")
-        return
-
-    df = pd.DataFrame(collected_rows)
-
-    output_file = DATA_FOLDER / "competitor_reviews.csv"
-    df.to_csv(output_file, index=False, encoding="utf-8-sig")
-
-    print("\nCollection complete!")
-    print(f"Selected apps: {len(selected_apps)}")
-    print(f"Total reviews saved: {len(df)}")
-    print(f"CSV file: {output_file}")
+            last_error = error
+            if attempt < tries:
+                time.sleep(attempt)
+    raise last_error
 
 
-if __name__ == "__main__":
-    main()
+def build_search_queries(idea_keywords: Sequence[str], idea_text: str) -> List[str]:
+    """One query per distinct keyword (phrases come first), plus a short version of the idea.
+
+    Play returns a single results page per query, so the number of distinct queries
+    decides how many apps can be found.
+    """
+    queries: List[str] = []
+    seen = set()
+    short_idea = " ".join(clean_text(idea_text).split()[:6])
+    for candidate in [*idea_keywords, short_idea]:
+        query = clean_text(candidate)
+        if query and query.lower() not in seen:
+            seen.add(query.lower())
+            queries.append(query)
+    return queries
+
+
+def search_apps(
+    queries: Sequence[str],
+    budget: RunBudget,
+    cutoff: Optional[float] = None,
+    languages: Sequence[str] = config.PLAY_LANGUAGES,
+) -> Tuple[List[Dict[str, Any]], List[Tuple[str, str]]]:
+    """Search every (query, language) pair in parallel, in query-priority order.
+
+    Returns (unique apps in search-rank order, (query, language) pairs that were skipped).
+    """
+    cutoff = config.SEARCH_CUTOFF_SECONDS if cutoff is None else cutoff
+    pairs = [(query, lang) for query in queries for lang in languages]
+
+    def run(pair: Tuple[str, str]):
+        query, lang = pair
+        time.sleep(config.REQUEST_PAUSE_SECONDS)
+        return _retry(
+            play_search, query,
+            lang=lang, country=config.PLAY_COUNTRY, n_hits=config.SEARCH_HITS_PER_QUERY,
+        ) or []
+
+    results, skipped = run_in_batches(pairs, run, budget, cutoff)
+
+    found: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for pair in pairs:
+        hits = results.get(pair)
+        if not hits:
+            continue
+        for item in hits:
+            app_id = item.get("appId")
+            if not app_id or app_id in seen_ids:
+                continue
+            seen_ids.add(app_id)
+            found.append({
+                "app_id": app_id,
+                "title": clean_text(item.get("title")),
+                "developer": item.get("developer"),
+                "score": item.get("score"),
+                "summary": clean_text(item.get("summary")),
+                "search_query": pair[0],
+            })
+    return found, skipped
+
+
+def fetch_details(app_id: str) -> Optional[Dict[str, Any]]:
+    """Store details used for matching. Returns None if the request fails."""
+    try:
+        data = _retry(play_app, app_id, lang="en", country=config.PLAY_COUNTRY)
+    except Exception as error:
+        print(f"Details failed for {app_id}: {type(error).__name__}: {error}")
+        return None
+    time.sleep(config.REQUEST_PAUSE_SECONDS)
+    return {
+        "app_id": app_id,
+        "title": clean_text(data.get("title")),
+        "developer": data.get("developer"),
+        "genre": data.get("genre"),
+        "score": data.get("score"),
+        "ratings": data.get("ratings"),
+        "reviews_count": data.get("reviews"),
+        "installs": data.get("installs"),
+        "released": data.get("released"),
+        "last_updated": data.get("updated"),
+        "description": clean_text(data.get("description")),
+        "summary": clean_text(data.get("summary")),
+    }
+
+
+def fetch_reviews(app_id: str) -> List[Dict[str, Any]]:
+    """Raw reviews from each configured language, de-duplicated by review id.
+    Cleaning later keeps the newest 30 usable reviews. Raises on total failure."""
+    collected: List[Dict[str, Any]] = []
+    seen_ids = set()
+    failures = 0
+    for lang in config.PLAY_LANGUAGES:
+        try:
+            batch, _ = _retry(
+                play_reviews, app_id,
+                lang=lang, country=config.PLAY_COUNTRY,
+                sort=Sort.NEWEST, count=config.REVIEW_FETCH_PER_LANG,
+            )
+        except Exception as error:
+            failures += 1
+            print(f"Reviews failed for {app_id} ({lang}): {type(error).__name__}: {error}")
+            continue
+        time.sleep(config.REQUEST_PAUSE_SECONDS)
+        for item in batch or []:
+            review_id = item.get("reviewId")
+            if review_id:
+                if review_id in seen_ids:
+                    continue
+                seen_ids.add(review_id)
+            posted = item.get("at")
+            collected.append({
+                "review_id": review_id,
+                "content": item.get("content") or "",
+                "score": item.get("score"),
+                "date": posted.isoformat() if hasattr(posted, "isoformat") else posted,
+                "thumbs_up": item.get("thumbsUpCount", 0),
+                "language_setting": lang,
+            })
+    if failures == len(config.PLAY_LANGUAGES):
+        raise RuntimeError(f"all review requests failed for {app_id}")
+    return collected
+
+
+def review_file_name(app_id: str) -> str:
+    return f"{safe_filename(app_id, keep_dots=True)}_reviews.json"
+
+
+def save_raw_reviews(run_folder: Path, app_id: str, title: str, reviews: List[Dict[str, Any]]) -> Path:
+    path = run_folder / review_file_name(app_id)
+    payload = {"app_id": app_id, "title": title, "cleaned": False, "reviews": reviews}
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    return path
