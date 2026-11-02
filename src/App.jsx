@@ -13,17 +13,13 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Sparkles,
-  TrendingUp,
   CircleCheck,
-  Clock3,
   Star,
   ThumbsUp,
   ThumbsDown,
   Minus,
   ChevronRight,
   Zap,
-  Target,
-  Activity,
 } from "lucide-react";
 
 import {
@@ -49,8 +45,11 @@ import {
   reviewData,
   stats,
   projects,
-  sentimentData
-} from "./data/mockdata.js";
+  sentimentData,
+  activity,
+  meta,
+} from "./data/liveData.js";
+import IdeaAnalyzer from "./IdeaAnalyzer.jsx";
 
 import "./App.css";
 
@@ -372,7 +371,7 @@ function Dashboard({ setActive }) {
             </ResponsiveContainer>
 
             <div className="donut-center">
-              <strong>186</strong>
+              <strong>{meta.analyzed}</strong>
               <span>Analyzed</span>
             </div>
           </div>
@@ -462,37 +461,20 @@ function Dashboard({ setActive }) {
           </div>
 
           <div className="activity-list">
-            <ActivityItem
-              icon={Lightbulb}
-              color="purple"
-              title="Idea analyzed"
-              text="Smart Expense Tracker"
-              time="2 min ago"
-            />
+            {activity.length === 0 && (
+              <p>No activity yet. Analyze your first idea to see it here.</p>
+            )}
 
-            <ActivityItem
-              icon={MessageSquareText}
-              color="blue"
-              title="Review insights generated"
-              text="Fitness Companion"
-              time="1 hour ago"
-            />
-
-            <ActivityItem
-              icon={FolderKanban}
-              color="green"
-              title="Project match found"
-              text="AI Study Assistant"
-              time="3 hours ago"
-            />
-
-            <ActivityItem
-              icon={FileBarChart}
-              color="orange"
-              title="Final report created"
-              text="Food Delivery App"
-              time="Yesterday"
-            />
+            {activity.map((item) => (
+              <ActivityItem
+                key={item.id}
+                icon={Lightbulb}
+                color={item.color}
+                title={item.title}
+                text={item.text}
+                time={item.time}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -502,6 +484,11 @@ function Dashboard({ setActive }) {
 
 // Review Insights
 function ReviewInsights() {
+    const pctOf = (name) => sentimentData.find((x) => x.name === name)?.value ?? 0;
+  const topSegment = [...sentimentData].sort((a, b) => b.value - a.value)[0];
+  const insight = topSegment
+    ? `${topSegment.name} feedback is the largest segment (${topSegment.value}% of the reviews analyzed).`
+    : "Run an analysis to see review insights.";
   const positive = reviewData.filter(
     (review) => review.sentiment === "Positive"
   ).length;
@@ -534,24 +521,24 @@ function ReviewInsights() {
         <ReviewStat
           icon={ThumbsUp}
           title="Positive Reviews"
-          value="62%"
-          subtitle={`${positive} sample reviews`}
+          value={`${pctOf("Positive")}%`}
+          subtitle={`${positive} of ${reviewData.length} shown below`}
           color="green"
         />
 
         <ReviewStat
           icon={Minus}
           title="Neutral Reviews"
-          value="23%"
-          subtitle={`${neutral} sample reviews`}
+          value={`${pctOf("Neutral")}%`}
+          subtitle={`${neutral} of ${reviewData.length} shown below`}
           color="blue"
         />
 
         <ReviewStat
           icon={ThumbsDown}
           title="Negative Reviews"
-          value="15%"
-          subtitle={`${negative} sample reviews`}
+          value={`${pctOf("Negative")}%`}
+          subtitle={`${negative} of ${reviewData.length} shown below`}
           color="orange"
         />
       </div>
@@ -561,10 +548,8 @@ function ReviewInsights() {
           <div className="panel-heading">
             <div>
               <h3>Recent User Reviews</h3>
-              <p>Example review data for demonstration</p>
+              <p>Latest Google Play reviews of the apps matched to your most recent idea</p>
             </div>
-
-            <span className="demo-badge">DEMO DATA</span>
           </div>
 
           <div className="review-list">
@@ -613,7 +598,7 @@ function ReviewInsights() {
           <div className="panel-heading">
             <div>
               <h3>Sentiment Breakdown</h3>
-              <p>Sample feedback distribution</p>
+              <p>Share of all reviews analyzed, by star rating</p>
             </div>
           </div>
 
@@ -654,8 +639,7 @@ function ReviewInsights() {
             <div>
               <strong>Key Insight</strong>
               <p>
-                Positive feedback is the largest segment in this sample
-                dataset.
+                {insight}
               </p>
             </div>
           </div>
@@ -681,147 +665,6 @@ function ReviewStat({ icon: Icon, title, value, subtitle, color }) {
   );
 }
 
-// Idea Analyzer
-function IdeaAnalyzer() {
-  const [idea, setIdea] = useState("");
-  const [category, setCategory] = useState("Technology");
-  const [description, setDescription] = useState("");
-  const [features, setFeatures] = useState("");
-  const [analyzed, setAnalyzed] = useState(false);
-
-  function analyzeIdea(event) {
-    event.preventDefault();
-
-    if (idea.trim()) {
-      setAnalyzed(true);
-    }
-  }
-
-  return (
-    <>
-      <div className="page-intro">
-        <div>
-          <div className="eyebrow">
-            <Sparkles size={14} /> IDEA VALIDATION
-          </div>
-
-          <h2>Idea Analyzer</h2>
-
-          <p>
-            Enter your idea and explore a sample evaluation report.
-          </p>
-        </div>
-      </div>
-
-      <div className="panel analyzer-panel">
-        <form onSubmit={analyzeIdea}>
-          <label htmlFor="idea-title">App Idea Name</label>
-
-          <input
-            id="idea-title"
-            value={idea}
-            onChange={(event) => {
-              setIdea(event.target.value);
-              setAnalyzed(false);
-            }}
-            placeholder="e.g. AI-powered study planner"
-            required
-          />
-
-          <label htmlFor="idea-category">Category</label>
-
-          <select
-            id="idea-category"
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setAnalyzed(false);
-            }}
-          >
-            <option>Technology</option>
-            <option>Education</option>
-            <option>Finance</option>
-            <option>Healthcare</option>
-            <option>Lifestyle</option>
-          </select>
-
-          <label htmlFor="idea-description">Idea Description</label>
-
-          <textarea
-            id="idea-description"
-            value={description}
-            onChange={(event) => {
-              setDescription(event.target.value);
-              setAnalyzed(false);
-            }}
-            placeholder="Describe what your app will do..."
-            rows={4}
-          />
-
-          <label htmlFor="idea-features">Key Features</label>
-
-          <textarea
-            id="idea-features"
-            value={features}
-            onChange={(event) => {
-              setFeatures(event.target.value);
-              setAnalyzed(false);
-            }}
-            placeholder="Enter the main features of your app..."
-            rows={3}
-          />
-
-          <button type="submit" className="primary-button">
-            <Sparkles size={17} /> Analyze Idea
-          </button>
-        </form>
-
-        {analyzed && (
-          <div className="analysis-result">
-            <div className="result-score">
-              <span>DEMO SCORE</span>
-
-              <strong>
-                82<span>/100</span>
-              </strong>
-
-              <div className="result-verdict">BUILD POTENTIAL</div>
-            </div>
-
-            <div className="result-details">
-              <h3>{idea}</h3>
-
-              <p>Category: {category}</p>
-
-              {description && (
-                <p>
-                  <strong>Description:</strong> {description}
-                </p>
-              )}
-
-              {features && (
-                <p>
-                  <strong>Key Features:</strong> {features}
-                </p>
-              )}
-
-              <p>
-                This is a sample frontend evaluation. A real validation
-                score requires your team's analysis engine or backend API.
-              </p>
-
-              <div className="result-tags">
-                <span>Market Opportunity</span>
-                <span>Demo Evaluation</span>
-                <span>Further Research</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
 
 // Project Matches
 function ProjectMatches() {
@@ -836,7 +679,7 @@ function ProjectMatches() {
           <h2>Project Matches</h2>
 
           <p>
-            Explore example projects and their potential scores.
+            Real apps on Google Play that already serve your idea, ranked by how closely they match.
           </p>
         </div>
       </div>
@@ -864,7 +707,7 @@ function ProjectMatches() {
             <span className="project-status">{project.status}</span>
 
             <div className="project-card-footer">
-              <span>Demo project</span>
+              <span>Google Play app</span>
               <ChevronRight size={17} />
             </div>
           </div>
@@ -887,7 +730,7 @@ function FinalReport() {
           <h2>Final Report</h2>
 
           <p>
-            A consolidated snapshot of the current demo analysis.
+            A snapshot of your analyses so far.
           </p>
         </div>
       </div>
@@ -900,31 +743,29 @@ function FinalReport() {
 
           <div>
             <h3>Ideonix — Idea Analysis Report</h3>
-            <p>Generated from sample frontend data</p>
+            <p>Generated from your analysis history</p>
           </div>
-
-          <span className="demo-badge">DEMO</span>
         </div>
 
         <div className="report-summary-grid">
           <div>
             <span>Total ideas</span>
-            <strong>248</strong>
+            <strong>{meta.total}</strong>
           </div>
 
           <div>
             <span>Analyzed</span>
-            <strong>186</strong>
+            <strong>{meta.analyzed}</strong>
           </div>
 
           <div>
             <span>Average score</span>
-            <strong>78.6</strong>
+            <strong>{meta.avgScore}</strong>
           </div>
 
           <div>
             <span>Build verdict</span>
-            <strong>48%</strong>
+            <strong>{meta.buildPct}%</strong>
           </div>
         </div>
 
@@ -932,10 +773,7 @@ function FinalReport() {
           <h3>Executive Summary</h3>
 
           <p>
-            The sample dashboard presents idea performance, category
-            scores, verdict distribution and customer-review sentiment.
-            Technology ideas have the highest category score in the demo
-            dataset.
+           {meta.summary}
           </p>
         </div>
 
@@ -948,7 +786,7 @@ function FinalReport() {
               Review negative feedback to identify product improvements.
             </li>
             <li>
-              Connect the dashboard to the team's actual analysis results.
+              Open Project Matches to study the closest existing apps on Google Play.
             </li>
           </ul>
         </div>
@@ -1054,11 +892,21 @@ function App() {
             <div className="profile-avatar">I</div>
 
             <div className="profile-info">
-              <strong>Ideonix User</strong>
-              <span>Demo workspace</span>
+              <strong>{meta.userName || "Account"}</strong>
+              <span>{meta.email}</span>
             </div>
 
-            <span className="profile-dots">•••</span>
+            <span
+              className="profile-dots"
+              title="Log out"
+              style={{ cursor: "pointer" }}
+              onClick={() => {
+              localStorage.removeItem("token");
+              window.location.reload();
+              }}
+            >
+            •••
+            </span>
           </div>
         </div>
       </aside>
